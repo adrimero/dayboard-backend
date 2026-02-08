@@ -1,0 +1,48 @@
+{
+  "users": {
+    "1": {
+      "name": "Adrian"
+    },
+    "2": {
+      "name": ""
+    }
+  },
+  "routines": {
+    "1": {
+      "morning": [],
+      "afternoon": [],
+      "night": []
+    },
+    "2": {
+      "morning": [],
+      "afternoon": [],
+      "night": []
+    }
+  },
+  "dailyState": {
+    "1": {
+      "doneBy": {},
+      "selectedBy": {},
+      "dayLocked": false,
+      "lastUpdate": 1770528415131
+    },
+    "2": {
+      "doneBy": {},
+      "selectedBy": {},
+      "dayLocked": false,
+      "lastUpdate": 1770528415131
+    }
+  },
+  "history": {},
+  "goals": {
+    "individual": {
+      "1": [],
+      "2": []
+    },
+    "shared": []
+  },
+  "goalsHistory": {
+    "1": [],
+    "2": []
+  }
+}
