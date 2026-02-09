@@ -1,14 +1,18 @@
-const fs = require('fs');
-const path = require('path');
-
-const FILE = path.join(__dirname, '../data/state.json');
+const State = require('../models/State');
 
 class StateRepository {
-    read() {
-        return JSON.parse(fs.readFileSync(FILE, 'utf-8'));
+
+    async read() {
+        let state = await State.findOne();
+
+        if (!state) {
+            state = await State.create({ data: {} });
+        }
+
+        return state.data;
     }
 
-    write(data) {
+    async write(data) {
         // Actualizar timestamp por usuario
         if (data.dailyState) {
             Object.values(data.dailyState).forEach(ds => {
@@ -16,14 +20,12 @@ class StateRepository {
             });
         }
 
-        fs.writeFileSync(FILE, JSON.stringify(data, null, 2));
+        await State.findOneAndUpdate(
+            {},
+            { data },
+            { upsert: true, new: true }
+        );
     }
 }
 
 module.exports = StateRepository;
-
-/*
-CAMBIO:
-- lastUpdate ahora es coherente con dailyState por usuario
-- No se rompe la estructura
-*/

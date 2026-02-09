@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const StateRepository = require('./repository/StateRepository');
+const { connectDB } = require('./db');
 
 const app = express();
 const repo = new StateRepository();
@@ -9,7 +10,7 @@ app.use(cors());
 app.use(express.json());
 
 // =====================================================
-// Asegurar estructura SIN cambiar tu state.json
+// Asegurar estructura (MISMO CONTRATO DE SIEMPRE)
 // =====================================================
 function ensureStructure(data) {
     if (!data.users) data.users = {};
@@ -38,12 +39,8 @@ function ensureStructure(data) {
         }
     });
 
-    // Historial diario
-    if (!data.history) {
-        data.history = {};
-    }
+    if (!data.history) data.history = {};
 
-    // Metas activas
     if (!data.goals) {
         data.goals = {
             individual: { '1': [], '2': [] },
@@ -51,7 +48,6 @@ function ensureStructure(data) {
         };
     }
 
-    // 🏅 Historial de metas (RESPETA TU JSON)
     if (!data.goalsHistory) {
         data.goalsHistory = {
             '1': [],
@@ -65,32 +61,32 @@ function ensureStructure(data) {
 // =====================================================
 // ESTADO GLOBAL
 // =====================================================
-app.get('/state', (req, res) => {
-    const data = ensureStructure(repo.read());
-    repo.write(data);
+app.get('/state', async (req, res) => {
+    const data = ensureStructure(await repo.read());
+    await repo.write(data);
     res.json(data);
 });
 
-app.post('/state', (req, res) => {
+app.post('/state', async (req, res) => {
     const data = ensureStructure(req.body);
-    repo.write(data);
+    await repo.write(data);
     res.sendStatus(200);
 });
 
 // =====================================================
 // USUARIOS
 // =====================================================
-app.post('/users', (req, res) => {
+app.post('/users', async (req, res) => {
     const { userId, name } = req.body;
 
     if (!userId || !name) {
         return res.status(400).json({ error: 'userId y name requeridos' });
     }
 
-    const data = ensureStructure(repo.read());
+    const data = ensureStructure(await repo.read());
     data.users[userId] = { name: name.trim() };
 
-    repo.write(data);
+    await repo.write(data);
     res.json({ ok: true });
 });
 
@@ -103,59 +99,56 @@ const {
     completeGoal
 } = require('./services/goalsService');
 
-// ➕ Crear meta
-app.post('/goals', (req, res) => {
+app.post('/goals', async (req, res) => {
     const { userId, type, title, badge } = req.body;
-    const data = ensureStructure(repo.read());
+    const data = ensureStructure(await repo.read());
 
     addGoal(data, { userId, type, title, badge });
-    repo.write(data);
+    await repo.write(data);
 
     res.json({ ok: true });
 });
 
-// ✏️ Editar meta
-app.put('/goals/:goalId', (req, res) => {
+app.put('/goals/:goalId', async (req, res) => {
     const { goalId } = req.params;
     const { userId, title } = req.body;
-    const data = ensureStructure(repo.read());
+    const data = ensureStructure(await repo.read());
 
     editGoal(data, { userId, goalId, title });
-    repo.write(data);
+    await repo.write(data);
 
     res.json({ ok: true });
 });
 
-// ✅ Completar meta
-app.post('/goals/:goalId/complete', (req, res) => {
+app.post('/goals/:goalId/complete', async (req, res) => {
     const { goalId } = req.params;
     const { userId } = req.body;
-    const data = ensureStructure(repo.read());
+    const data = ensureStructure(await repo.read());
 
     completeGoal(data, { userId, goalId });
-    repo.write(data);
+    await repo.write(data);
 
     res.json({ ok: true });
 });
 
 // =====================================================
-// 🏅 HISTORIAL DE METAS (LO QUE TU FRONTEND USA)
+// HISTORIAL DE METAS
 // =====================================================
-app.get('/goals-history/:userId', (req, res) => {
+app.get('/goals-history/:userId', async (req, res) => {
     const { userId } = req.params;
-    const data = ensureStructure(repo.read());
+    const data = ensureStructure(await repo.read());
 
     res.json(data.goalsHistory[userId] || []);
 });
 
 // =====================================================
-// 📊 ESTADÍSTICAS
+// ESTADÍSTICAS
 // =====================================================
 const { calculateStats } = require('./services/statsService');
 
-app.get('/stats/:userId', (req, res) => {
+app.get('/stats/:userId', async (req, res) => {
     const { userId } = req.params;
-    const data = ensureStructure(repo.read());
+    const data = ensureStructure(await repo.read());
 
     if (!data.history || Object.keys(data.history).length === 0) {
         return res.json({
@@ -171,9 +164,16 @@ app.get('/stats/:userId', (req, res) => {
 });
 
 // =====================================================
+// ARRANQUE CONTROLADO
+// =====================================================
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-    console.log(`Backend running on port ${PORT}`);
-});
-
+connectDB()
+    .then(() => {
+        app.listen(PORT, () => {
+            console.log('🚀 Backend running on port', PORT);
+        });
+    })
+    .catch(err => {
+        console.error('❌ MongoDB connection failed', err);
+    });
