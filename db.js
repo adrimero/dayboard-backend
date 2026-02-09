@@ -1,18 +1,13 @@
-const mongoose = require('mongoose');
+import mongoose from "mongoose";
 
-async function connectDB() {
-    const uri = process.env.MONGO_URI;
-
-    if (!uri) {
-        throw new Error('❌ MONGO_URI no está definida');
+const connectDB = async () => {
+    try {
+        await mongoose.connect(process.env.MONGO_URI);
+        console.log("✅ MongoDB conectado");
+    } catch (error) {
+        console.error("❌ MongoDB connection failed", error);
+        process.exit(1);
     }
+};
 
-    await mongoose.connect(uri, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true
-    });
-
-    console.log('✅ MongoDB conectado');
-}
-
-module.exports = { connectDB };
+export default connectDB;
